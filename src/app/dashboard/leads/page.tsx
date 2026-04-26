@@ -1,13 +1,18 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LeadsClient from '@/components/LeadsClient'
+import { Lead, Profile } from '@/types'
 
 export default async function LeadsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
 
   let query = supabase.from('leads').select('*, profiles(full_name, email)')
   if (profile?.role !== 'admin') query = query.eq('assigned_to', user.id)
@@ -19,5 +24,11 @@ export default async function LeadsPage() {
     employees = data
   }
 
-  return <LeadsClient leads={leads || []} profile={profile} employees={employees || []} />
+  return (
+    <LeadsClient
+      leads={(leads || []) as Lead[]}
+      profile={profile as Profile}
+      employees={(employees || []) as Profile[]}
+    />
+  )
 }
