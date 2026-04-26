@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LeadsClient from '@/components/LeadsClient'
-import { Lead, Profile } from '@/types'
 
 export default async function LeadsPage() {
   const supabase = await createClient()
@@ -14,9 +13,15 @@ export default async function LeadsPage() {
     .eq('id', user.id)
     .single()
 
-  let query = supabase.from('leads').select('*, profiles(full_name, email)')
+  let query = supabase
+    .from('leads')
+    .select('*, profiles!leads_assigned_to_fkey(full_name, email)')
+
   if (profile?.role !== 'admin') query = query.eq('assigned_to', user.id)
-  const { data: leads } = await query.order('created_at', { ascending: false })
+
+  const { data: leads, error } = await query.order('created_at', { ascending: false })
+
+  console.log('leads:', leads, 'error:', error)
 
   let employees = null
   if (profile?.role === 'admin') {
@@ -26,9 +31,9 @@ export default async function LeadsPage() {
 
   return (
     <LeadsClient
-      leads={(leads || []) as Lead[]}
-      profile={profile as Profile}
-      employees={(employees || []) as Profile[]}
+      leads={leads || []}
+      profile={profile!}
+      employees={employees || []}
     />
   )
 }
