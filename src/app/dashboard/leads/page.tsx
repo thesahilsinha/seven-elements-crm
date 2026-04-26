@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LeadsClient from '@/components/LeadsClient'
+import { Profile } from '@/types'
 
 export default async function LeadsPage() {
   const supabase = await createClient()
@@ -23,17 +24,19 @@ export default async function LeadsPage() {
 
   console.log('leads:', leads, 'error:', error)
 
-  let employees = null
+  let employees: Profile[] = []
   if (profile?.role === 'admin') {
-    const { data } = await supabase.from('profiles').select('id, full_name, email')
-    employees = data
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, full_name, email, role, created_at')
+    employees = (data || []) as Profile[]
   }
 
   return (
     <LeadsClient
       leads={leads || []}
-      profile={profile!}
-      employees={employees || []}
+      profile={profile as Profile}
+      employees={employees}
     />
   )
 }
